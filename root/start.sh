@@ -1,5 +1,11 @@
 #!/bin/bash
 
+set -exo pipefail
+SCRIPT_DIR="$(readlink -f "$(dirname -- "${BASH_SOURCE[0]}")")"
+
+# Leave empty for standard flow or any other value for config recreate.
+RECREATE_CONFIGURATION="${RECREATE_CONFIGURATION:-''}"
+
 # make our folders
 mkdir -p \
   /assets \
@@ -9,12 +15,16 @@ mkdir -p \
   /var/lib/nginx/tmp/client_body \
   /var/tmp/nginx
 
+# Check for file exisitance, and depending on environment replace/create/nothing
+[[ -n "${RECREATE_CONFIGURATION}" ]] && \
+    rm -f /config/nginx/nginx.conf /config/nginx/site-confs/*
+
 # copy config files
 [[ ! -f /config/nginx/nginx.conf ]] && \
-  cp /defaults/nginx.conf /config/nginx/nginx.conf
+    cp /defaults/nginx.conf /config/nginx/nginx.conf
 [[ ! -f /config/nginx/site-confs/default ]] && \
-  cp /defaults/default /config/nginx/site-confs/default
-  
+    envsubst < /defaults/default > /config/nginx/site-confs/default
+
 # Ownership
 chown -R nbxyz:nbxyz /assets
 chown -R nbxyz:nbxyz /var/lib/nginx
